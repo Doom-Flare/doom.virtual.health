@@ -1,2 +1,2 @@
-7de698051b48a820896d720ac6176f6de27735b3343dffd22cb489feb5ac12b6  doom.virtual.health-v3.1.1.zip
-92a6171b30ea1836e343dd66afc4f15d7ba059c6274f3743d1fab87f128e8e05  doom.virtual.health-v3.1.1-mc26.3.zip
+0148aaa4eecc4b269d01bcdce13018546fabd40fa611f045ce91e88141f0569a  doom.virtual.health-v3.2.2.zip
+324a2568363915b05d73cf2a8c19e3346a38788d56ca1a1cd87d268025a99307  doom.virtual.health-v3.2.2-mc26.3.zip

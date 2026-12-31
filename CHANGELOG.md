@@ -1,12 +1,14 @@
-# 变更日志 · doom.virtual.health
-English: `CHANGELOG.en.md`
+# doom.virtual.health 更新记录
 
-> 口径：只记会影响玩家的改动：改了什么，为什么，能核对什么。
-> 版本号规则：`vX.Y.Z`（正式）· `vX.Y.Z-beta.N` / `-rc.N`（预发布）；Minecraft 版本不塞进版本号，
-> 它写在 `pack.mcmeta` 与 [`docs/04-兼容与版本.md`](docs/04-兼容与版本.md) 里。
-> 目标环境：Minecraft 1.21.5 – 26.3（多版本，按变体分两份下发）。
+**简体中文** · [English](CHANGELOG.en.md)
 
----
+## v3.2.2 · 2026-12-31
+
+- [按服务端版本下载](README.md)后直接放入 ZIP。旧版用户请先移走解压出的文件夹。
+- 虚拟上限为 2,147,483.647 HP。回血、装备加成与累计统计具备整数保护，大数血条用原始 mHP 校正百分比。
+- 空闲时跳过重复回写。微小伤害由两层余数跨击累积，取消每击至少扣 1 mHP 的旧行为。26.3 使用整数 `compute`。
+- 增加有效伤害与治疗统计、头顶血条、伤害飘字、濒死与复活。旧 API 路径全部保留。
+- 512 HP 物理血量配抗性提升 IV 时，2,560 HP 普通伤害仍会致死。[测试范围和性能对照](docs/04-兼容与版本.md)覆盖 1.21.6 与 26.3。
 
 ## v3.1.1 · 署名与链接整理（重打包）· 2026-10-16
 
@@ -166,7 +168,7 @@ GitHub 上的包体停在 2026-08-05（`v3.0` 那次合并），工作区那一�
   并补上中文说明。效果：写 `data modify storage doom.vh:ctx ...` 时拼错键名当场报警，而不是静默新建一个没人读的槽位。
   槽位清单与包内 `internal/uuid_hex`、`api/apply_trigger` 实际使用的键逐个对齐（这是它比旧版更有用的原因）。
 - `pack.mcmeta`：`supported_formats` 从单行写成多行。值一字未变（`min_inclusive: 48` · `max_inclusive: 82`），
-  连描述串 `§cDVH v3.0 §7+ §9DBB` 也照旧（同版本，不是旧包）。
+  连描述串 ``cDVH v3.0 `7+ `9DBB` 也照旧（同版本，不是旧包）。
 - `data/doom.virtual.health/function/__unload__.mcfunction`：去掉行首的 UTF-8 BOM。
   旧版这个文件开头有 3 个字节 `EF BB BF`，其它 90 个文件都没有；去掉后与全包一致，
   也避免某些工具/加载路径把 BOM 当成第一条命令的一部分。

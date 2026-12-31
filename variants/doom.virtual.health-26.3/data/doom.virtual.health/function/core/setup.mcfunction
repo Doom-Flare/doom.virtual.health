@@ -7,3 +7,13 @@ scoreboard players set #11 dvh.temp 11
 scoreboard players set #1024 dvh.temp 1024
 scoreboard players set #baseline dvh.temp 1126400
 scoreboard players set #100 dvh.temp 100
+scoreboard players set #t10 dvh.temp 10
+scoreboard players set #5 dvh.temp 5
+scoreboard players set #22 dvh.temp 22
+scoreboard players set #200 dvh.temp 200
+scoreboard players set #2048 dvh.temp 2048
+scoreboard players set #16384 dvh.temp 16384
+scoreboard players set #20000 dvh.temp 20000
+scoreboard players set #27500 dvh.temp 27500
+scoreboard players set #50000 dvh.temp 50000
+scoreboard players set #2147483647 dvh.temp 2147483647

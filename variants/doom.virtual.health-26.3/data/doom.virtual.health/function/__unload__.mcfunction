@@ -1,4 +1,9 @@
 execute as @e[tag=virtual_health_entity] run function doom.virtual.health:api/remove {with:{kill:false}}
+data remove storage doom.vh:cfg bar
+data remove storage doom.vh:cfg dmg
+data remove storage doom.vh:fx bar
+data remove storage doom.vh:fx color
+function doom.virtual.health:fx/fxa_clear
 data remove storage doom.vh:ctx _
 data remove storage doom.vh:ctx on_death
 data remove storage doom.vh:ctx uid0
@@ -44,6 +49,8 @@ scoreboard objectives remove dvh.health
 scoreboard objectives remove dvh.max_health
 scoreboard objectives remove dvh.total_damage
 scoreboard objectives remove dvh.total_healing
+scoreboard objectives remove dvh.eff_damage
+scoreboard objectives remove dvh.eff_healing
 scoreboard objectives remove dvh.player_damage
 scoreboard objectives remove dvh.prev_hp
 scoreboard objectives remove dvh.rem_damage
@@ -53,3 +60,21 @@ scoreboard objectives remove dvh.pp
 scoreboard objectives remove dvh.pp_max
 scoreboard objectives remove dvh.rem_heal
 scoreboard objectives remove dvh.temp
+scoreboard objectives remove dvh.cfg
+scoreboard objectives remove dvh.bar_h
+scoreboard objectives remove dvh.bar_m
+scoreboard objectives remove dvh.fx_t
+scoreboard objectives remove dvh.hb
+scoreboard objectives remove dvh.hb2
+scoreboard objectives remove dvh.armor0
+
+scoreboard objectives remove dvh.wait
+function doom.bossbar:__unload__
+scoreboard objectives remove dvh.raw
+scoreboard objectives remove dvh.base
+scoreboard objectives remove dvh.residue
+scoreboard objectives remove dvh.rem_hi
+scoreboard objectives remove dvh.rem_lo
+scoreboard objectives remove dvh.low
+scoreboard objectives remove dvh.high
+scoreboard objectives remove dvh.ticket

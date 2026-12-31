@@ -69,7 +69,7 @@ let failed = 0;
 // ---- 拿 git 已跟踪文件（这是"真正会公开"的集合）----
 let tracked = [];
 try {
-  tracked = git(['ls-files']).split('\n').map((s) => s.trim()).filter(Boolean);
+  tracked = git(['ls-files', '-z']).split('\0').filter(Boolean);
 } catch (e) {
   console.error('❌ 取 git 已跟踪文件失败（DOOM_GIT 设对了吗？）：' + String(e.message).slice(0, 120));
   process.exit(2);

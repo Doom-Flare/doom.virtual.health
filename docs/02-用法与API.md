@@ -1,206 +1,127 @@
-# 02 · 用法与 API
-English: `docs/02-用法与API.en.md`
+# 血量与 API 参考
 
-> 全部函数都在 `doom.virtual.health:*`（核心）与 `doom.bossbar:*`（血条）两个命名空间下。
-> 除特别说明外，API 都以 `@s` 为虚拟血量实体执行；非虚拟血量实体调用会 `return fail`（可以用这个当判定）。
-> 单位换算：1 HP = 1000 mHP。对外的 `health` / `max_health` / `points` 一律是 HP 单位（支持小数），
-> `*_mhp` 那几个函数返回原始毫值。
+[doom.virtual.health](../README.md) · [v3.2.2](https://github.com/Doom-Flare/doom.virtual.health/releases/tag/v3.2.2) · [English](02-用法与API.en.md)
 
-## 0 · 两条入口：auto_init 与 api/create
+## 单位和执行者
 
-### auto_init（推荐写法，跟 `/summon` 一起走）
+以目标实体的身份运行 `doom.virtual.health:api/` 下的函数。玩家不能注册。Bossbar 使用独立的 `doom.bossbar:api/` 命名空间。聊天栏命令带 `/`，放进 mcfunction 文件时删去行首 `/`。
 
-```
-/summon minecraft:zombie ~ ~ ~ {data:{dvh:{max_health:40d, health:40d, on_death:"say died"}}, NoAI:1b}
-```
+HP 参数支持小数，较大的小数建议用双精度后缀 `d`。`1 HP = 1000 mHP`。`get_health` 舍去小数，`get_health_mhp` 返回整数原值。用[首页的猪](../README.md)执行下面三条命令，最后读回 `2147483647`。
 
-- 支持字段：`max_health`（必填）· `health`（必填）· `on_death`（可选）
-- 值可以是数字（`40d` / `40`）或字符串（`"40"`，mcdoc 补全用）
-- 第一 tick 自动完成 `api/create` + `api/apply_trigger`
-- 想给它挂血条：再用一次 `doom.bossbar:api/create`（见 §3），或者自己写个 tick 循环对
-  `@e[tag=virtual_health_entity,tag=!dbb.has_bossbar]` 补挂
-
-### api/create（给已经在世界里的实体）
-
-```
-/execute as @n run function doom.virtual.health:api/create {with:{max_health:21.5, health:20}}
+```mcfunction
+/execute as @e[type=pig,tag=dvh_demo,sort=nearest,limit=1] run function doom.virtual.health:api/set_max_health {max_health:2147483.647d}
+/execute as @e[type=pig,tag=dvh_demo,sort=nearest,limit=1] run function doom.virtual.health:api/set_health {health:2147483.647d}
+/execute as @e[type=pig,tag=dvh_demo,sort=nearest,limit=1] run function doom.virtual.health:api/get_health_mhp
 ```
 
-重复 create 会 `return fail`（不会覆盖已有血量）。想改血量用 `set_max_health` / `set_health`。
+## 如何读懂结果
 
-## 1 · 核心 API：`doom.virtual.health`
+- `get_percentage` 返回向下取整的百分比。最大血量为 2,147,483,647 mHP 时，设置 50% 得 1,073,741,823 mHP，读取为 49%。再加 1 mHP 就是 50%。
+- 93 mHP 的生物先后结算 50 和 45 mHP，累计伤害是 95，有效伤害是 93。有效治疗同样只记实际补回的部分。累计分数达到 2,147,483,647 后保持饱和。
+- `set_health` 直接赋值，负数 `add_health` 直接扣血，两者不产生原版受击事件。正数 `add_health` 在整数保护后计入治疗。统计接口的除数请用正整数，`scale:1` 读 mHP，`scale:1000` 读整 HP。
+- `mult:500` 表示半伤，`mult:1000` 表示原倍率。百分比判定先计算 `floor(最大 mHP × 百分比 ÷ 100)` 再比较，区间判定含两个端点。
+- `api/sync/equipment_bonus` 由装备触发器调用。`hb_on` 和 `hb_off` 保留给旧调用方。显示效果与死亡回调另见[配置](03-配置.md)。
+
+### doom.virtual.health
+
+实体操作用 `execute as` 指定目标。先调用 `api/create` 再读取血量。全局 FX 开关无需指定生物。
 
 | 函数 | 参数 | 说明 |
 | ---- | ---- | ---- |
-| `api/create` | `{with:{max_health, health, on_death?}}` | 注册虚拟血量（重复调用 return fail） |
-| `api/remove` | `{with:{kill:1b/0b}}` | 移除虚拟血量；`kill:1b`（默认）同时杀死实体 |
-| `api/add_health` | `{points:num}` | 加减血量（HP 单位，可小数；正=治疗，负=伤害） |
-| `api/add_health_pct` | `{pct:int}` | 按最大血量百分比加减（±100 范围） |
-| `api/set_health` | `{health:num}` | 强制设定当前血量（HP 单位；≤0 触发死亡流程） |
+| `api/create` | `{with:{max_health, health, on_death?, death_ticks?}}` | 注册虚拟血量（重复调用 return fail） |
+| `api/remove` | `{with:{kill:false}}` | 移除虚拟血量；`kill:1b` 同时杀死实体（默认 1b） |
+| `api/add_health` | `{points:number}` | 加减血量，正=治疗/负=伤害（单位 HP） |
+| `api/add_health_pct` | `{pct:int}` | 按最大血量百分比加减 |
+| `api/set_health` | `{health:number}` | 强制设定血量（HP 单位，≤0 触发死亡） |
 | `api/set_health_pct` | `{pct:int}` | 按最大血量百分比设定（[0,100]） |
-| `api/set_max_health` | `{max_health:num}` | 设定最大血量（HP 单位，下限 1 HP = 1000 mHP） |
-| `api/add_max_health` | `{points:num}` | 增加最大血量（HP 单位，下限 1 HP） |
-| `api/add_max_health_pct` | `{pct:int}` | 按最大血量百分比增加最大血量 |
-| `api/get_health` | —（`execute store result`） | 当前血量（HP = mHP ÷ 1000） |
-| `api/get_health_mhp` | —（同上） | 当前血量（mHP 原始值） |
-| `api/get_max_health` | —（同上） | 最大血量（HP） |
-| `api/get_max_health_mhp` | —（同上） | 最大血量（mHP） |
-| `api/get_percentage` | —（同上） | 当前血量百分比 [0,100]（整数） |
-| `api/get_total_damage` | —（同上） | 累计受伤 (mHP) |
-| `api/get_total_healing` | —（同上） | 累计治疗 (mHP) |
-| `api/get_player_damage` | —（同上） | 玩家造成的累计伤害 (mHP) |
-| `api/get_stats` | `{damage_out:"#dmg", healing_out:"#heal", scale:1000}` | 把两个累计值写到计分板并按 `scale` 除 |
-| `api/set_invulnerable` | `{state:1b/0b}` | 设置无敌（无敌期间免伤；`set_health` 不受它影响） |
-| `api/set_damage_mult` | `{mult:int}` | 伤害倍率（×1000 标度，范围 `[1, 100000]`） |
-| `api/apply_trigger` | — | 按实体类型分配 vitality 附魔触发器槽位（`auto_init` 会自动调） |
-| `api/sync/equipment_bonus` | — | 由 vitality 附魔 tick 驱动，同步装备加成到 `dvh.max_health` |
-| `api/debug` | — | 往聊天栏打印一行调试信息 |
-| `debug` | — | 打印详细调试信息（含 bossbar / on_death 状态） |
-| `dvhentity` | `{target:"@s"}` | 向指定玩家打印某只实体的虚拟血量状态 |
-| `__help__` | — | 打印 API 清单 |
-| `__load__` / `__unload__` | — | 加载 / 卸载钩子（`#minecraft:load` 已接 `__load__`） |
+| `api/set_max_health` | `{max_health:number}` | 设定最大血量（HP 单位，结果非正时重设为 1 HP） |
+| `api/add_max_health` | `{points:number}` | 增加最大血量（HP 单位，结果非正时重设为 1 HP） |
+| `api/add_max_health_pct` | `{pct:int}` | 按最大血量百分比增加 |
+| `api/get_health` | (无，store result) | 当前血量（HP，÷1000） |
+| `api/get_health_mhp` | (无，store result) | 当前血量（mHP 原始值） |
+| `api/get_max_health` | (无，store result) | 最大血量（HP） |
+| `api/get_max_health_mhp` | (无，store result) | 最大血量（mHP） |
+| `api/get_percentage` | (无，store result) | 当前血量百分比 [0,100] |
+| `api/get_total_damage` | (无，store result) | 累计受伤 (mHP) |
+| `api/get_total_healing` | (无，store result) | 累计治疗 (mHP) |
+| `api/get_player_damage` | (无，store result) | 玩家造成的累计伤害 (mHP) |
+| `api/get_effective_damage` / `api/get_effective_healing` | 无 | 实际扣血或回血，单位 mHP |
+| `api/get_effective_stats` | `{damage_out,healing_out,scale}` | 将有效统计写到两个分数持有者，除数须为正数 |
+| `api/revive` / `api/finish_death` | `{health:10}` / 无 | 濒死期间复活或立即结算死亡 |
+| `api/get_stats` | `{damage_out, healing_out, scale}` | 将累计统计写入两个计分板并除以 scale |
+| `api/set_invulnerable` | `{state:1b/0b}` | 设置无敌状态（阻止虚拟伤害结算，原版致死仍可能发生） |
+| `api/set_damage_mult` | `{mult:int}` | 设置伤害倍率（×1000，范围 [1, 100000]） |
+| `api/apply_trigger` | (无) | 按实体类型分配 vitality 附魔触发器槽位 |
+| `api/debug` | (无) | 打印调试信息到聊天栏 |
+| `debug` | (无) | 打印详细调试信息（含 bossbar/on_death） |
+| `dvhentity` | `{target}` | 向指定玩家打印实体状态（`{target:"@s"}`） |
+| `api/fx_on` / `api/fx_off` | (无) | 一次性开关血条与伤害数字（两个开关同时置位） |
+| `api/fx_bar_on` / `api/fx_bar_off` | (无) | 只开关血条 |
+| `api/fx_dmg_on` / `api/fx_dmg_off` | (无) | 只开关伤害数字 |
+| `api/fx_tag` | `{with:{bar:1b,dmg:1b}}` | 给 `@s` 打上 `dvh.bar` / `dvh.dmgnum` 显示标签（两键可省略） |
+| `api/fx_untag` | (无) | 去掉两个显示标签并立即摘掉已挂载的展示实体 |
+| `api/fx_bar_height` | `{with:{t:[0f,0.25f,0f]}}` | 改血条相对座位的位移，并广播给所有已挂血条 |
+| `api/fx_dmg_height` | `{with:{t:[0f,1.5f,0f],hold:4}}` | 改伤害数字的上浮终点与显形保持 tick 数 |
+| `api/fx_status` | (无) | 打印开关、位移、已挂载数量 |
+| `api/fx_gc` | (无) | 回收孤儿展示实体（载体消失后残留的血条/数字）并打印计数 |
+| `api/hb_on` / `api/hb_off` | (无) | 兼容 stub：心跳脉动已移除，调用只回一句提示，不再产生效果 |
 
-### 读取血量（`execute store result`）
+**单位说明**：`points`/`health`/`max_health` 均为 **HP 单位**（内部自动 ×1000 转 mHP，支持小数如 `points:-0.5`）。mHP 版本 API 直接返回原始毫值。
 
-```
-# 当前血量（HP）
-execute store result score #hp obj run function doom.virtual.health:api/get_health
-# 当前血量（mHP，原始精度）
-execute store result score #hp_mhp obj run function doom.virtual.health:api/get_health_mhp
-# 百分比 [0,100]
-execute store result score #pct obj run function doom.virtual.health:api/get_percentage
-# 统计：累计伤害 → #dmg（除以 1000），累计治疗 → #heal
-execute as @e[tag=virtual_health_entity] run function doom.virtual.health:api/get_stats {damage_out:"#dmg", healing_out:"#heal", scale:1000}
-```
+**参数形状有两种，混用会静默失败**：
 
-> `scale:0` 会除零报错；要原始 mHP 用 `scale:1`，要 HP 用 `scale:1000`。
+| 写法 | 用于 | 例子 |
+| ---- | ---- | ---- |
+| `{with:{...}}` | `api/create` / `api/remove` / `api/fx_tag` / `api/fx_bar_height` / `api/fx_dmg_height` | `api/create {with:{max_health:100, health:100}}` |
+| 裸宏键 `{...}` | 数值 API 包括 `add_health` `add_health_pct` `set_health` `set_health_pct` `set_max_health` `add_max_health` `add_max_health_pct` | `api/set_health {health:300}` |
 
-## 2 · 百分比判定（predicate 函数）
+把 `set_health` 写成 `{with:{health:400}}` 时宏 `$(health)` 拿不到值，函数**整条不实例化** —— 回包是
+`Failed to instantiate function ...: Missing arguments`，连第一行的哨兵都不执行，血量不会有任何变化。
 
-`return 1` = 条件成立。阈值走实体自己的计分板，所以要先把阈值设上去：
+### doom.bossbar
 
-```
-scoreboard players set @e[tag=virtual_health_entity] dvh.pp 30
-scoreboard players set @e[tag=virtual_health_entity] dvh.pp_max 60
-execute as @e[tag=virtual_health_entity] if function doom.virtual.health:api/predicate/below_percentage run say low HP!
-```
+| 函数 | 参数 | 说明 |
+| ---- | ---- | ---- |
+| `api/create` | `{with:{...}}` | 创建血条（重复调用 return fail） |
+| `api/remove` | (无) | 移除血条 |
+| `api/sync_dvh` | (无) | 手动同步血量到 Bossbar（tick 自动调用） |
+
+`api/create` 参数：
+
+| 参数 | 类型 | 默认值 | 说明 |
+| ---- | ---- | ------ | ---- |
+| `id` | string | 自动生成 | Bossbar 标识 |
+| `name` | string (JSON) | `"Boss"` | 血条显示文本（JSON 字符串） |
+| `color` | string | `"white"` | 颜色 |
+| `style` | string | `"progress"` | 样式 |
+| `visible` | string | `"true"` | 可见性 |
+| `targets` | string | `"@a"` | 可见玩家选择器 |
+| `persist` | bool | `false` | 实体死亡后是否保留血条 |
+
+**persist 说明**：`persist:1b` 时实体失去 VH 标签后血条不自动删除（用于延迟清理或跨重生保留）。
+
+### predicate 判定
+
+predicate 类函数 `return 1` 表示条件成立。**需要预先设置 `@s dvh.pp` / `@s dvh.pp_max` 计分板**（实体级阈值，[0,100]）。
 
 | 函数 | 判定条件 |
 | ---- | ---- |
 | `api/predicate/is_invulnerable` | 实体处于无敌状态 |
 | `api/predicate/below_percentage` | 血量百分比 < `@s dvh.pp` |
 | `api/predicate/above_percentage` | 血量百分比 > `@s dvh.pp` |
-| `api/predicate/between_percentage` | `@s dvh.pp` ~ `@s dvh.pp_max` 之间 |
+| `api/predicate/between_percentage` | 血量在 `@s dvh.pp` ~ `@s dvh.pp_max` 之间 |
 | `api/predicate/below_hp` | 血量 < `#dvh.hp_threshold`（HP 单位，伪全局） |
 | `api/predicate/above_hp` | 血量 > `#dvh.hp_threshold` |
-| `api/predicate/between_hp` | `#dvh.hp_threshold_low` ~ `#dvh.hp_threshold_high` 之间 |
+| `api/predicate/between_hp` | 血量在 `#dvh.hp_threshold_low` ~ `#dvh.hp_threshold_high` 之间 |
 
-典型的“分阶段 Boss”写法：给 Boss 挂一个 tick 循环，血量进到某一段就换行为 / 放技能。
-用 `between_percentage` 判定，用 `dvh.pp` / `dvh.pp_max` 划段。
+用法示例（配合 execute if）：
 
-## 3 · Bossbar API：`doom.bossbar`
-
-| 函数 | 参数 | 说明 |
-| ---- | ---- | ---- |
-| `api/create` | `{with:{…}}` | 给实体创建血条（重复调用 return fail） |
-| `api/remove` | — | 移除血条 |
-| `api/sync_dvh` | — | 手动把虚拟血量同步到血条（`tick` 会自动调，一般不用手调） |
-
-`api/create` 的参数：
-
-| 参数 | 类型 | 默认 | 说明 |
-| ---- | ---- | ---- | ---- |
-| `id` | string | 自动生成 | 血条标识（同一实体重复创建时用来认人） |
-| `name` | string (JSON) | `"Boss"` | 显示文本，给 JSON 字符串（例如 `'"Boss"'`） |
-| `color` | string | `"white"` | `pink` / `blue` / `red` / `green` / `yellow` / `purple` / `white` |
-| `style` | string | `"progress"` | `progress` / `notched_6` / `notched_10` / `notched_12` / `notched_20` |
-| `visible` | string | `"true"` | 可见性（`"true"` / `"false"`） |
-| `targets` | string | `"@a"` | 谁能看到这条血条 |
-| `persist` | bool | `false` | `persist:1b` 时实体失去虚拟血量标签后不自动删血条（用于延迟清理 / 跨重生保留） |
-
-```
-/execute as @e[tag=virtual_health_entity] run function doom.bossbar:api/create {with:{name:'"Boss"',color:red,style:progress,visible:"true",targets:"@a"}}
-/execute as @e[tag=dbb.has_bossbar] run function doom.bossbar:api/sync_dvh
-/execute as @e[tag=dbb.has_bossbar] run function doom.bossbar:api/remove
+```mcfunction
+# 血量低于 30% 时触发
+scoreboard players set @e[tag=virtual_health_entity] dvh.pp 30
+execute as @e[tag=virtual_health_entity] if function doom.virtual.health:api/predicate/below_percentage run say low HP!
 ```
 
-> `name` 建议用单个 JSON 对象；给 JSON 数组（多段文本）时，宏展开里的嵌套引号可能出问题（见 E16）。
+---
 
-## 4 · 死亡回调 `on_death`
-
-`dvh.health` 掉到 0（走 `trigger_death`）时执行的一串命令：
-
-```
-/execute as @e[tag=virtual_health_entity] run function doom.virtual.health:api/create {with:{max_health:100, health:100, on_death:"say I died"}}
-```
-
-```
-/summon minecraft:zombie ~ ~ ~ {data:{dvh:{max_health:100d, health:100d, on_death:"function mypack:boss_death"}}, NoAI:1b}
-```
-
-执行语义：
-
-- 等价于 `execute at @s run <on_death 命令>`，其中 `@s` 就是这只虚拟血量实体，坐标就是它的位置
-- 所以不要写 `@s[tag=virtual_health_entity]`（那一刻选择器已经失效），直接写 `@s` 即可
-- 回调执行完，实体被 `damage out_of_world` 收尾（没指定击杀归属时就是直接伤害）
-- `on_death` 给空字符串 = 没有回调，直接进死亡流程
-- 击杀归属：给了 `on_death` 就走回调分支、跳过 UUID 追踪；没给的话追踪 `last_hurt_by_mob`，
-  生成 `damage ... by <uuid>`，把击杀 credit 给真正的攻击者（UUID 走 4×int → hex 字符串转换）
-
-常见写法：
-
-```
-on_death: "say A VH entity has died"
-on_death: "function mypack:boss_killed"
-on_death: "playsound minecraft:entity.wither.death master @a ~ ~ ~ 1 1"
-on_death: "summon minecraft:item ~ ~ ~ {Item:{id:"minecraft:diamond",Count:1b}}"
-```
-
-## 5 · vitality 附魔触发器
-
-它解决什么：装备上的 `attribute_modifiers`（例如 +20 最大生命）平时要靠命令轮询才能读出来。
-vitality 附魔挂在装备上，用游戏自己的附魔 tick 驱动 `api/sync/equipment_bonus`，省掉轮询。
-
-- 附魔文件：`doom.virtual.health/enchantment/vitality.json`，支持两个槽位：`saddle` 与 `mainhand`
-- Riding 实体（猪 / 马 / 驴 / 骡 / 骷髅马 / 僵尸马 / 骆驼 / 炽足兽）→ 用主手槽
-- 其它实体 → 用鞍槽
-- `api/apply_trigger` 自动按实体类型分配（`auto_init` 会替你调一次），也可以自己调
-- 同步逻辑：扫 8 个装备槽的 `attribute_modifiers`（max_health）→ 汇总 → 算出 delta → 加到 `dvh.max_health`
-- 附魔等级上限 255，避免物品因堆叠被合并丢失
-
-> ⚠️ 改 `vitality.json` 之后要重启服务器才读到新内容，`/reload` 不管用。
-
-## 6 · 伤害与治疗是怎么算的
-
-```
-Health = 512f（原版探针，每 tick 复位）
-  · 受到攻击 → Health 下降
-  · tick 采样：temp = Health × 2200，baseline = 512 × 2200
-  · delta = baseline - temp
-  · mHP = delta × dvh.damage_mult / 2200        （×1000 标度）
-  · dvh.health -= mHP
-  · dvh.rem_damage += 余数（下次进位，长期不丢精度）
-  · Health 复位 512f
-  · dvh.health ≤ 0 → trigger_death
-```
-
-`dvh.damage_mult` 默认 `1000` = 100% 伤害：
-
-| mult | 等效 |
-|---|---|
-| `200` | 20% 伤害（很硬） |
-| `500` | 50% 伤害 |
-| `1000` | 100%（默认） |
-| `2000` | 200%（易伤） |
-| `100000` | 上限（10000%） |
-
-精度 0.001 HP（mHP），余数补偿保证长期累计不丢。
-
-## 7 · 已知 Edge Cases 与注意事项
-
-见仓库根 [`../README.md`](../README.md) 的「已知 Edge Cases」与「注意事项」两节。那里是唯一一份，别处不重复维护。
-最值得记住的三条：
-
-- `api/remove` 默认 `kill:1b`，**会杀死实体**；只想摘系统不想杀就 `{kill:0b}`；
-- `on_death` 里写 `@s`，不要写 `@s[tag=virtual_health_entity]`；
-- 直接 `/kill` 实体不会触发 `on_death`（原版 kill 不经过 Health 探针，见 E10）。
+手册导航 · [目录](README.md) · [安装](01-安装.md) · [配置](03-配置.md) · [实测](04-兼容与版本.md) · [许可](05-致谢与许可.md)

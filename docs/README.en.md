@@ -1,32 +1,19 @@
-# Doc index · doom.virtual.health
+# Server guide
 
-中文: `docs/README.md`
+[doom.virtual.health](../README.en.md) · [v3.2.2](https://github.com/Doom-Flare/doom.virtual.health/releases/tag/v3.2.2) · [简体中文](README.md)
 
-> Want to install it right away: grab [`../dist/`](../dist) `doom.virtual.health-v3.1.1.zip` (1.21.5–26.2) or `doom.virtual.health-v3.1.1-mc26.3.zip` (26.3), unzip, drop `doom.virtual.health/` into `datapacks/` → `/reload`.
-> Want to read the code first: the source is the datapack itself, [`../doom.virtual.health/`](../doom.virtual.health), 63 mcfunction files. No generator, no `src/`.
-> Want the illustrated site: <https://doom-flare.github.io/doom.virtual.health/>. That is this directory's `index.html`, published with the repo.
-> Want to know what changed in each version: see [`../CHANGELOG.md`](../CHANGELOG.md).
+[Download v3.2.2](https://github.com/Doom-Flare/doom.virtual.health/releases/tag/v3.2.2) and select the ZIP by server version. Use the `mc26.3` file on 26.3 and the regular build on 1.21.6.
 
-| Document | What it covers | When to read it |
-|---|---|---|
-| [01 · Installation and uninstallation](01-安装.md) | The single-player / server paths, how to confirm it installed, how to uninstall cleanly, what to check when it will not install | First install |
-| [02 · Usage and API](02-用法与API.md) | Every API: create / remove / add / set / get / predicate / bossbar, `auto_init`, `on_death`, the vitality trigger | When you are about to write commands |
-| [03 · Configuration](03-配置.md) | storage layout, entity NBT (`data:{dvh:{…}}`), the scoreboard and tag lists, how to turn on mcdoc completion | When hooking up your own pack / when you want completion |
-| [04 · Compatibility and versions](04-兼容与版本.md) | `pack_format` and `supported_formats`, the version matrix, upgrading and downgrading, which file edits need a server restart, the version-numbering rules | Switching versions / picking a build / releasing |
-| [05 · Credits and licence](05-致谢与许可.md) | The licence is MIT, the AI-collaboration stance, third-party boundaries, credits | Reposting / commercial use |
-| [Hero image slot](图-首屏效果位.md) | What the README's first-screen image should show, how to take it, where to put it | Helping this repo with the missing image |
+1. [Install, upgrade or roll back](01-安装.en.md)
+2. [Set health, read scores and interpret damage](02-用法与API.en.md)
+3. [Configure overhead bars, Bossbar and revival](03-配置.en.md)
+4. [Check physical limits and timings](04-兼容与版本.en.md)
+5. [Credits and distribution](05-致谢与许可.en.md)
 
-## Conventions
+A normal 100 HP hit leaves a 5,000 HP boss with 4,900 HP at the next sample. A single 2,560 HP hit can kill it before the next sample. For a scripted skill, use `api/add_health {points:-3000}` to directly adjust virtual HP. This skips vanilla attack events and damage counters.
 
-- Version numbers: `vX.Y.Z`. Currently `v3.1.1`. Wherever a version number appears in the docs, it describes that version's actual behaviour.
-- Which build counts as "the repo body": [`../doom.virtual.health/`](../doom.virtual.health). It is byte-identical to the zip under [`../dist/`](../dist),
-  so the docs do not distinguish "repo version" from "download version"; they are the same thing.
-- This pack has no generator: editing the pack = editing the mcfunction files under `doom.virtual.health/data/doom.virtual.health/function/` directly.
-  To bring the zip along after an edit, you need to repack it (**the top-level directory inside the zip must be `doom.virtual.health/`**);
-  the repo's own packaging/acceptance scripts live in a private development repo (not public), and their rule is "every entry inside the zip is byte-identical to the repo body".
-- Things this repo will never contain: test rigs, real-machine acceptance logs, round-by-round reports, intermediate build-script outputs — none of those go into a player-facing repo.
+[Try the example](../README.en.md) · [Report an issue](https://github.com/Doom-Flare/doom.virtual.health/issues/new/choose)
 
-## Running into problems
+---
 
-First check the version matrix in [04 · Compatibility and versions](04-兼容与版本.md), and the "Known Edge Cases" and "Notes" sections at the end of [02 · Usage and API](02-用法与API.md),
-then report it in the repo's [Issues](https://github.com/Doom-Flare/doom.virtual.health/issues), where a form will ask you for the version, reproduction steps and logs.
+Guide · [Install](01-安装.en.md) · [API](02-用法与API.en.md) · [Settings](03-配置.en.md) · [Tests](04-兼容与版本.en.md) · [Credits](05-致谢与许可.en.md)

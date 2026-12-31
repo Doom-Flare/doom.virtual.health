@@ -1,13 +1,14 @@
-# Changelog · doom.virtual.health
+# doom.virtual.health changelog
 
-中文: `CHANGELOG.md`
+[简体中文](CHANGELOG.md) · **English**
 
-> Scope: only player-visible changes are recorded: what changed, why, and what you can verify.
-> Version numbering: `vX.Y.Z` (release) · `vX.Y.Z-beta.N` / `-rc.N` (prerelease); the Minecraft version is not stuffed into the version number,
-> it lives in `pack.mcmeta` and [`docs/04-兼容与版本.md`](docs/04-兼容与版本.md).
-> Target environment: Minecraft 1.21.5 – 26.3 (multi-version, shipped as two variants).
+## v3.2.2 · 2026-12-31
 
----
+- [Install the matching release ZIP](README.en.md) directly. Move the old extracted folder out first.
+- Store up to 2,147,483.647 HP. Healing and cumulative counters saturate safely. Large percentages use the original mHP values.
+- Idle detection skips unchanged writes. Two levels of fractional damage carry replace the one-mHP minimum. On 26.3 the arithmetic uses integer compute.
+- Added effective totals, optional overhead displays and delayed death with revival. Legacy API paths remain available.
+- A 2,560 HP generic hit still kills the 512 HP physical probe with Resistance IV. [Tests and performance](docs/04-兼容与版本.en.md) cover 1.21.6 and 26.3.
 
 ## v3.1.1 · attribution and link tidy-up (repack) · 2026-10-16
 
@@ -167,7 +168,7 @@ This release moves the latest working copy over as-is (91 files). Relative to th
   and added explanatory notes. Effect: a mistyped key name when writing `data modify storage doom.vh:ctx ...` is flagged on the spot, instead of silently creating a slot nobody reads.
   The slot list is aligned key by key with what `internal/uuid_hex` and `api/apply_trigger` actually use inside the pack (which is why it is more useful than the old version).
 - `pack.mcmeta`: `supported_formats` rewritten from one line to several. The values are unchanged to the character (`min_inclusive: 48` · `max_inclusive: 82`),
-  and even the description string `§cDVH v3.0 §7+ §9DBB` is unchanged (same version, not an old pack).
+  and even the description string ``cDVH v3.0 `7+ `9DBB` is unchanged (same version, not an old pack).
 - `data/doom.virtual.health/function/__unload__.mcfunction`: removed the leading UTF-8 BOM.
   The old version of this file began with the 3 bytes `EF BB BF` while the other 90 files did not; removing it makes it consistent with the whole pack
   and avoids some tools/load paths treating the BOM as part of the first command.

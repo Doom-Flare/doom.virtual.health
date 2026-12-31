@@ -1,460 +1,135 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Doom Virtual Health v3.0.0</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Minecraft Java 版虚拟血量数据包。下载 1.21.6 与 26.3 的独立版本，试算血条，查看安装步骤和 API。">
+<title>doom.virtual.health · 虚拟血量与 Bossbar</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    background: #0d1117;
-    color: #c9d1d9;
-    line-height: 1.7;
-  }
-  .container { max-width: 860px; margin: 0 auto; padding: 40px 24px; }
-
-  /* Header */
-  header {
-    border-bottom: 1px solid #21262d;
-    padding-bottom: 32px;
-    margin-bottom: 32px;
-  }
-  h1 { font-size: 2em; color: #f0f6fc; font-weight: 700; }
-  h1 span.subtitle { color: #8b949e; font-weight: 400; font-size: .6em; display: block; margin-top: 4px; }
-  .badges { margin-top: 12px; }
-  .badge {
-    display: inline-block; padding: 3px 12px; border-radius: 20px;
-    font-size: .78em; font-weight: 500; margin-right: 6px;
-  }
-  .badge-red { background: #da3633; color: #fff; }
-  .badge-blue { background: #1f6feb; color: #fff; }
-  .badge-gray { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
-  header p { color: #8b949e; margin-top: 12px; font-size: .95em; max-width: 700px; }
-
-  /* Sections */
-  section { margin-bottom: 40px; }
-  h2 {
-    font-size: 1.4em; color: #f0f6fc; font-weight: 600;
-    padding-bottom: 8px; border-bottom: 1px solid #21262d;
-    margin-bottom: 16px;
-  }
-  h3 { font-size: 1.1em; color: #c9d1d9; font-weight: 600; margin-bottom: 10px; margin-top: 20px; }
-
-  /* Architecture */
-  .arch-box {
-    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
-    padding: 20px; font-family: 'Fira Code', 'Consolas', monospace;
-    font-size: .9em; text-align: center; line-height: 2.2;
-  }
-  .arch-box .highlight { color: #da3633; font-weight: 600; }
-  .arch-box .arrow { color: #484f58; }
-  .arch-box .dep { color: #58a6ff; }
-
-  /* Code */
-  pre {
-    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
-    padding: 16px; overflow-x: auto; font-size: .82em;
-    font-family: 'Fira Code', 'Consolas', monospace;
-    line-height: 1.6; margin: 12px 0;
-  }
-  code {
-    background: #21262d; padding: 2px 6px; border-radius: 4px;
-    font-size: .88em; font-family: 'Fira Code', 'Consolas', monospace;
-  }
-  pre code { background: none; padding: 0; }
-
-  /* Tables */
-  .table-wrap { overflow-x: auto; margin: 12px 0; }
-  table {
-    width: 100%; border-collapse: collapse; font-size: .85em;
-  }
-  th {
-    background: #161b22; color: #8b949e; font-weight: 600;
-    padding: 10px 12px; text-align: left; border: 1px solid #30363d;
-    white-space: nowrap;
-  }
-  td {
-    padding: 9px 12px; border: 1px solid #30363d;
-  }
-  tr:hover td { background: #1c2128; }
-  td:first-child { white-space: nowrap; color: #58a6ff; font-weight: 500; }
-  td:nth-child(2) { color: #7ee787; }
-  td:nth-child(3) { font-family: 'Fira Code', 'Consolas', monospace; font-size: .92em; }
-
-  /* Lists */
-  ul, ol { padding-left: 24px; margin: 12px 0; }
-  li { margin-bottom: 6px; }
-  a { color: #58a6ff; text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  /* Notes */
-  .notes { margin-top: 12px; }
-  .notes li::marker { color: #da3633; }
-
-  /* Footer */
-  footer {
-    border-top: 1px solid #21262d; padding-top: 24px; margin-top: 48px;
-    text-align: center; color: #484f58; font-size: .85em;
-  }
-
-  /* Damage flow */
-  .flow {
-    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
-    padding: 16px 20px; font-family: 'Fira Code', 'Consolas', monospace;
-    font-size: .82em; line-height: 2; margin: 12px 0;
-  }
-  .flow .arr { color: #484f58; }
-  .flow .val { color: #7ee787; }
-  .flow .label { color: #8b949e; }
+:root{color-scheme:light;--ink:#162f2d;--teal:#096557;--paper:#f6f5ef;--line:#ccd5cc;--muted:#50655f;--red:#9b3828;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{text-decoration:underline;color:#9b3828}
+:focus-visible{outline:3px solid #ff9953;outline-offset:4px}
+.wrap{width:min(1100px,91%);margin:auto}
+header{border-bottom:1px solid var(--line)}
+nav,footer,.row,.brand,.actions,.tabs{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+nav,footer,.row{justify-content:space-between}
+nav{padding:21px 0}
+nav a,.brand{font-size:14px;font-weight:650;text-decoration:none;color:var(--ink)}
+.brand{font:700 17px var(--mono);gap:11px}
+.mark{height:23px;width:26px;background:#db4d38;clip-path:polygon(0 16%,14% 16%,14% 0,40% 0,40% 16%,60% 16%,60% 0,86% 0,86% 16%,100% 16%,100% 51%,86% 51%,86% 67%,72% 67%,72% 83%,58% 83%,58% 100%,42% 100%,42% 83%,28% 83%,28% 67%,14% 67%,14% 51%,0 51%)}
+.hero{display:grid;grid-template-columns:1fr 1.08fr;gap:5%;align-items:center;padding:64px 0 46px}
+.eyebrow{font:700 12px var(--mono);letter-spacing:1.5px;color:var(--teal)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(38px,4.4vw,62px);line-height:1.16;letter-spacing:-.05em;margin:20px 0}
+h1 span{color:var(--teal)}
+.lead{max-width:430px;color:var(--muted);font-size:17px}
+.actions{margin-top:28px;gap:16px}
+.primary{padding:11px 20px;background:var(--teal);color:white;text-decoration:none;border-radius:6px;font-weight:650}
+.primary:hover{background:#104d45;color:white;text-decoration:none}
+.panel{background:#112e2a;color:white;padding:28px 30px;border-radius:14px;box-shadow:0 5px 0 #cbdbcd;background-image:linear-gradient(90deg,#fff03d05 1px,transparent 1px),linear-gradient(#ffffff06 1px,transparent 1px);background-size:24px 24px}
+.panel .row{gap:8px}
+.panel small{color:#b8d5cc;font:13px var(--mono)}
+.tabs{gap:6px;margin:20px 0}
+button{font:inherit;cursor:pointer;border:1px solid #60807a;color:inherit;background:transparent;padding:6px 11px;border-radius:5px;font-size:14px}
+button[aria-pressed=true]{background:#b0eed3;color:var(--ink);border-color:#b0eed3}
+button:hover{border-color:#c4fce0}
+#value{font:700 clamp(26px,3.3vw,42px) var(--mono);letter-spacing:-.04em;overflow-wrap:anywhere}
+#pct{color:#b0eed3;font:700 22px var(--mono)}
+.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:17px 0 10px}
+.meter i{background:#36514c;border-radius:2px;height:23px}
+.meter .live{background:#e87454;box-shadow:inset 0 4px #ff9a79,inset 0 -4px #b74f39}
+input[type=range]{width:100%;margin:10px 0;accent-color:#b0eed3;cursor:pointer}
+#tip{font-size:14px;line-height:1.65;color:#d2e7df;min-height:47px}
+.notice{padding:17px 22px;border-left:4px solid #bb4f35;background:#f6e9df;color:#602b22}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+h2{font-size:28px;letter-spacing:-.03em;margin-bottom:16px}
+h3{font-size:17px}
+.muted,footer{color:var(--muted);font-size:14px}
+.packs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:20px 0}
+.pack{background:white;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);padding:20px;border-radius:9px;text-decoration:none;min-width:0}
+.pack b,.pack small{display:block}
+.pack b{font:700 23px var(--mono)}
+.pack small{font:13px var(--mono);margin-top:8px;color:var(--muted);overflow-wrap:anywhere}
+.pack strong{font-size:28px}
+.pack:hover{border-color:var(--teal);text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:15px}
+.grid a{display:block;padding:16px 0;font-weight:650;border-top:2px solid var(--teal);text-decoration:none}
+.grid small{display:block;color:var(--muted);font-size:14px;font-weight:400;margin-top:6px}
+.commands{padding:17px 19px;background:#e7ebe4;border-radius:8px;margin:15px 0}
+.commands button{background:white;color:var(--ink);border:1px solid #b4c1b7}
+code{font-family:var(--mono);font-size:.93em;overflow-wrap:anywhere}
+.commands code{display:block;line-height:1.65;margin-top:12px}
+footer{padding:24px 0 40px}
+@media(max-width:830px){.hero{grid-template-columns:1fr;gap:30px;padding:34px 0}.lead{max-width:600px}.packs,.grid{grid-template-columns:1fr;gap:12px}.panel{padding:22px}.grid a{padding:10px 0}nav{gap:12px}.actions{margin-top:20px}.row{gap:10px}section{padding:32px 0}.tabs button{padding:5px 8px}h1{font-size:clamp(34px,8vw,52px)}.pack{padding:16px}.pack small{font-size:12px}}
 </style>
 </head>
 <body>
-
-<div class="container">
-
-<header>
-  <h1>
-    Doom Virtual Health
-    <span class="subtitle">v3.0.0 &mdash; Minecraft 1.21.7 / 1.21.8</span>
-  </h1>
-  <div class="badges">
-    <span class="badge badge-red">v3.0.0</span>
-    <span class="badge badge-blue">1.21.6+</span>
-    <span class="badge badge-gray">纯原版</span>
-    <span class="badge badge-gray">零依赖</span>
-  </div>
-  <p>为 Minecraft 实体注入独立于原版血量的虚拟血量系统，自动映射到 Bossbar。支持 auto_init（/summon 直接带 NBT）、高频 tick 伤害检测、自定义死亡回调、百分比血量判定、无敌控制、伤害倍率与余数精度补偿。</p>
-  <p><strong>🤖 本项目由 Deepseek AI 协助开发与调试</strong> &mdash; 代码审查、bug 修复、文档撰写均由 AI 辅助完成。当前为社区早期版本，<strong>亟待更多玩家测试</strong>，欢迎反馈：<a href="https://github.com/Doom-Flare/doom.virtual.health/issues">Issues</a></p>
-</header>
-
-<!-- 快速开始 -->
-<section>
-  <h2>快速开始</h2>
-
-  <h3>方式一：auto_init（推荐）</h3>
-  <pre><code>/summon minecraft:zombie ~ ~ ~ {
-  data:{dvh:{max_health:40d, health:40d, on_death:"say died"}},
-  NoAI:1b
-}</code></pre>
-  <p>第一 tick 自动初始化，无需任何命令调用。</p>
-
-  <h3>方式二：api/create</h3>
-  <pre><code>/execute as @n run \
-  function doom.virtual.health:api/create {with:{max_health:21.5, health:20}}</code></pre>
-
-  <h3>绑定 Bossbar（可选）</h3>
-  <pre><code>/execute as @e[tag=virtual_health_entity] run \
-  function doom.bossbar:api/create {with:{name:'"Boss"',color:red,style:progress,visible:"true",targets:"@a"}}</code></pre>
-
-  <h3>扣血 / 加血 / 无敌</h3>
-  <pre><code># 扣 500 mHP（= 0.5 HP）
-/execute as @e[tag=virtual_health_entity] run \
-  function doom.virtual.health:api/add_health {points:-500}
-
-# 无敌
-/execute as @e[tag=virtual_health_entity] run \
-  function doom.virtual.health:api/set_invulnerable {state:1b}</code></pre>
-</section>
-
-<!-- 伤害机制 -->
-<section>
-  <h2>伤害与治疗机制</h2>
-  <div class="flow">
-    <span class="label">Health = 512f（原版探针）</span><br>
-    <span class="arr">→</span> <span class="label">受到攻击 → Health 下降</span><br>
-    <span class="arr">→</span> <span class="label">Tick 采样:</span> <span class="val">temp = Health × 2200</span>，对比 <span class="val">baseline = 512 × 2200</span><br>
-    <span class="arr">→</span> <span class="label">delta</span> = baseline − temp<br>
-    <span class="arr">→</span> <span class="label">delta × dvh.damage_mult / 2200 → mHP（×1000 标度）</span><br>
-    <span class="arr">→</span> <span class="val">dvh.health −= mHP</span>，<span class="val">dvh.rem_damage += 余数</span>（下次进位）<br>
-    <span class="arr">→</span> <span class="label">Health 复位 512f</span><br>
-    <span class="arr">→</span> <span class="val">dvh.health ≤ 0 → trigger_death</span>
-  </div>
-  <p><strong>精度：0.001 HP</strong>（mHP）。余数补偿保证长期累计不丢失。</p>
-
-  <h3>伤害倍率 dvh.damage_mult（默认 1000 = 100%）</h3>
-  <table>
-    <tr><th>倍率</th><th>效果</th></tr>
-    <tr><td>200</td><td>20% 伤害（等效原 Resistance IV）</td></tr>
-    <tr><td>500</td><td>50% 伤害</td></tr>
-    <tr><td>1000</td><td>100% 伤害（默认）</td></tr>
-    <tr><td>2000</td><td>200% 伤害（易伤）</td></tr>
-  </table>
-</section>
-
-<!-- API -->
-<section>
-  <h2>API 参考</h2>
-
-  <h3>doom.virtual.health</h3>
-  <div class="table-wrap">
-  <table>
-    <tr><th>函数</th><th>参数</th><th>说明</th></tr>
-    <tr><td>api/create</td><td>{with:{max_health, health, on_death?}}</td><td>注册虚拟血量（重复调用 return fail）</td></tr>
-    <tr><td>api/remove</td><td>{with:{kill:1b/0b}}</td><td>移除虚拟血量，kill:1b 同时杀死实体（默认 1b）</td></tr>
-    <tr><td>api/add_health</td><td>{points:int}</td><td>加减血量，正=治疗 / 负=伤害（HP 单位，支持小数）</td></tr>
-    <tr><td>api/add_health_pct</td><td>{pct:int}</td><td>按最大血量百分比加减（±100 范围）</td></tr>
-    <tr><td>api/set_health</td><td>{health:int}</td><td>强制设定血量（HP 单位，≤0 触发死亡）</td></tr>
-    <tr><td>api/set_health_pct</td><td>{pct:int}</td><td>按最大血量百分比设定（[0,100]）</td></tr>
-    <tr><td>api/set_max_health</td><td>{max_health:int}</td><td>设定最大血量（HP 单位，下限 1 HP）</td></tr>
-    <tr><td>api/add_max_health</td><td>{points:int}</td><td>增加最大血量（HP 单位）</td></tr>
-    <tr><td>api/add_max_health_pct</td><td>{pct:int}</td><td>按最大血量百分比增加</td></tr>
-    <tr><td>api/get_health</td><td>(store result)</td><td>当前血量（HP，÷1000）</td></tr>
-    <tr><td>api/get_health_mhp</td><td>(store result)</td><td>当前血量（mHP 原始值）</td></tr>
-    <tr><td>api/get_max_health</td><td>(store result)</td><td>最大血量（HP）</td></tr>
-    <tr><td>api/get_max_health_mhp</td><td>(store result)</td><td>最大血量（mHP）</td></tr>
-    <tr><td>api/get_percentage</td><td>(store result)</td><td>当前血量百分比 [0,100]</td></tr>
-    <tr><td>api/get_total_damage</td><td>(store result)</td><td>累计受伤 (mHP)</td></tr>
-    <tr><td>api/get_total_healing</td><td>(store result)</td><td>累计治疗 (mHP)</td></tr>
-    <tr><td>api/get_player_damage</td><td>(store result)</td><td>玩家造成的累计伤害 (mHP)</td></tr>
-    <tr><td>api/get_stats</td><td>{damage_out, healing_out, scale}</td><td>统计写入两个计分板并除以 scale</td></tr>
-    <tr><td>api/set_invulnerable</td><td>{state:1b/0b}</td><td>设置无敌状态</td></tr>
-    <tr><td>api/set_damage_mult</td><td>{mult:int}</td><td>伤害倍率（×1000，范围 [1,100000]）</td></tr>
-    <tr><td>api/apply_trigger</td><td>无</td><td>按实体类型分配 vitality 触发器槽位</td></tr>
-    <tr><td>api/debug</td><td>无</td><td>打印调试信息</td></tr>
-    <tr><td>debug</td><td>无</td><td>详细调试（含 bossbar/on_death）</td></tr>
-    <tr><td>dvhentity</td><td>{target}</td><td>向指定玩家打印实体状态</td></tr>
-  </table>
-  </div>
-  <p>所有 API 以 <code>@s</code> 为 VH 实体执行，非 VH 实体 <code>return fail</code>。单位：<code>points/health/max_health</code> 均为 HP（内部 ×1000 转 mHP，支持小数如 <code>points:-0.5</code>）。</p>
-
-  <h3>doom.bossbar</h3>
-  <div class="table-wrap">
-  <table>
-    <tr><th>函数</th><th>参数</th><th>说明</th></tr>
-    <tr><td>api/create</td><td>{with:{...}}</td><td>创建血条（重复调用 return fail）</td></tr>
-    <tr><td>api/remove</td><td>无</td><td>移除血条</td></tr>
-    <tr><td>api/sync_dvh</td><td>无</td><td>手动同步血量到 Bossbar（tick 自动调用）</td></tr>
-  </table>
-  </div>
-
-  <h3>api/create 参数（bossbar）</h3>
-  <div class="table-wrap">
-  <table>
-    <tr><th>参数</th><th>类型</th><th>默认</th><th>说明</th></tr>
-    <tr><td>id</td><td>string</td><td>自动生成</td><td>Bossbar 标识</td></tr>
-    <tr><td>name</td><td>string (JSON)</td><td>"Boss"</td><td>血条显示文本</td></tr>
-    <tr><td>color</td><td>string</td><td>"white"</td><td>颜色</td></tr>
-    <tr><td>style</td><td>string</td><td>"progress"</td><td>样式</td></tr>
-    <tr><td>visible</td><td>string</td><td>"true"</td><td>可见性</td></tr>
-    <tr><td>targets</td><td>string</td><td>"@a"</td><td>可见玩家选择器</td></tr>
-    <tr><td>persist</td><td>bool</td><td>false</td><td>实体死亡后是否保留血条</td></tr>
-  </table>
-  </div>
-
-  <h3>predicate 判定</h3>
-  <div class="table-wrap">
-  <table>
-    <tr><th>函数</th><th>判定条件（return 1 = 成立）</th></tr>
-    <tr><td>predicate/is_invulnerable</td><td>实体处于无敌状态</td></tr>
-    <tr><td>predicate/below_percentage</td><td>血量百分比 &lt; @s dvh.pp</td></tr>
-    <tr><td>predicate/above_percentage</td><td>血量百分比 &gt; @s dvh.pp</td></tr>
-    <tr><td>predicate/between_percentage</td><td>血量在 @s dvh.pp ~ @s dvh.pp_max 之间</td></tr>
-    <tr><td>predicate/below_hp</td><td>血量 &lt; #dvh.hp_threshold（HP 伪全局）</td></tr>
-    <tr><td>predicate/above_hp</td><td>血量 &gt; #dvh.hp_threshold</td></tr>
-    <tr><td>predicate/between_hp</td><td>血量在 #dvh.hp_threshold_low ~ #dvh.hp_threshold_high</td></tr>
-  </table>
-  </div>
-  <pre><code># 血量低于 30% 时触发
-scoreboard players set @e[tag=virtual_health_entity] dvh.pp 30
-execute as @e[tag=virtual_health_entity] if function \
-  doom.virtual.health:api/predicate/below_percentage run say low HP!</code></pre>
-</section>
-
-<!-- 死亡回调 -->
-<section>
-  <h2>死亡回调 on_death</h2>
-  <p><strong>触发时机</strong>：<code>dvh.health</code> 降至 0（trigger_death）时执行。</p>
-  <p><strong>用法</strong>：on_death 是任意命令字符串，以 VH 实体位置执行：</p>
-  <pre><code>/execute as @e[tag=virtual_health_entity] run \
-  function doom.virtual.health:api/create {with:{max_health:100, health:100, on_death:"say I died"}}</code></pre>
-  <p>或 auto_init 时：</p>
-  <pre><code>/summon minecraft:zombie ~ ~ ~ {
-  data:{dvh:{max_health:100d, health:100d, on_death:"function mypack:boss_death"}},
-  NoAI:1b
-}</code></pre>
-
-  <h3>执行语义</h3>
-  <ul>
-    <li>等价于 <code>execute at @s run &lt;on_death 命令&gt;</code>，@s 是 VH 实体</li>
-    <li><strong>不要写 <code>@s[tag=virtual_health_entity]</code></strong>（选择器在回调时已失效），直接用 <code>@s</code></li>
-    <li>回调执行后实体被 out_of_world 伤害杀死</li>
-    <li>on_death 为空字符串视为无回调，直接进入死亡流程</li>
-    <li>指定 on_death 时跳过 UUID 归属追踪；未指定则追踪 last_hurt_by_mob 生成击杀 credit</li>
-  </ul>
-
-  <h3>常见写法</h3>
-  <pre><code># 广播死亡消息
-on_death: "say A VH entity has died"
-
-# 调用自定义处理函数
-on_death: "function mypack:boss_killed"
-
-# 播放音效（以实体位置）
-on_death: "playsound minecraft:entity.wither.death master @a ~ ~ ~ 1 1"
-
-# 生成掉落物
-on_death: "summon minecraft:item ~ ~ ~ {Item:{id:\"minecraft:diamond\",Count:1b}}"</code></pre>
-</section>
-
-<!-- auto_init -->
-<section>
-  <h2>auto_init 自动初始化</h2>
-  <p>/summon 时实体携带 <code>data:{dvh:{...}}</code>，第一 tick 自动完成 create + apply_trigger：</p>
-  <pre><code>/summon minecraft:zombie ~ ~ ~ {
-  data:{dvh:{max_health:"2000", health:"2000"}},
-  NoAI:1b
-}</code></pre>
-  <ul>
-    <li>支持字段：<code>max_health</code> / <code>health</code> / <code>on_death</code></li>
-    <li>值可为数字（double）或字符串（如 "2000"，mcdoc 补全用）</li>
-    <li>自动补全：Spyglass + mcdoc 插件在 <code>data:{dvh:{</code> 处提示</li>
-    <li>auto_init 后自动执行 apply_trigger（分配 vitality 触发器）</li>
-  </ul>
-</section>
-
-<!-- vitality -->
-<section>
-  <h2>vitality 附魔触发器</h2>
-  <p>vitality 附魔挂在实体装备上，由附魔 tick 驱动装备加成同步，替代纯命令轮询。</p>
-  <ul>
-    <li>附魔文件：<code>enchantment/vitality.json</code>（槽位：saddle、mainhand）</li>
-    <li>Riding 实体（猪/马/驴/骡/骷髅马/僵尸马/骆驼/炽足兽）→ 主手槽</li>
-    <li>非 Riding 实体 → 鞍槽</li>
-    <li>api/apply_trigger 自动分配，也可手动调用</li>
-    <li>tick effect 驱动 api/sync/equipment_bonus：扫描 8 槽 attribute_modifiers 同步到 dvh.max_health</li>
-  </ul>
-  <p class="notes"><strong>注意</strong>：修改 enchantment JSON 需要重启服务器（/reload 无效）。</p>
-</section>
-
-<!-- 读取 -->
-<section>
-  <h2>读取血量</h2>
-  <pre><code># 读取 HP（÷1000）
-execute store result score #hp obj run function api/get_health
-# #hp = 2000
-
-# 读取 mHP（原始精度）
-execute store result score #hp_mhp obj run function api/get_health_mhp
-# #hp_mhp = 2000000
-
-# 读取百分比 [0,100]
-execute store result score #pct obj run function api/get_percentage
-# #pct = 63
-
-# 统计（写两个计分板并 scale）
-execute as @e[tag=virtual_health_entity] run \
-  function doom.virtual.health:api/get_stats {damage_out:"#dmg", healing_out:"#heal", scale:1000}</code></pre>
-</section>
-
-<!-- 计分板 -->
-<section>
-  <h2>计分板</h2>
-  <div class="table-wrap">
-  <table>
-    <tr><th>计分板</th><th>类型</th><th>说明</th></tr>
-    <tr><td>dvh.health</td><td>实体</td><td>当前虚拟血量 (mHP)</td></tr>
-    <tr><td>dvh.max_health</td><td>实体</td><td>最大虚拟血量 (mHP)</td></tr>
-    <tr><td>dvh.total_damage</td><td>实体</td><td>累计受伤 (mHP)</td></tr>
-    <tr><td>dvh.total_healing</td><td>实体</td><td>累计治疗 (mHP)</td></tr>
-    <tr><td>dvh.player_damage</td><td>实体</td><td>玩家造成的伤害 (mHP)</td></tr>
-    <tr><td>dvh.rem_damage</td><td>实体</td><td>伤害余数（进位补偿）</td></tr>
-    <tr><td>dvh.rem_heal</td><td>实体</td><td>治疗余数</td></tr>
-    <tr><td>dvh.pp</td><td>实体</td><td>百分比阈值（下界）[0,100]</td></tr>
-    <tr><td>dvh.pp_max</td><td>实体</td><td>百分比阈值（上界）[0,100]</td></tr>
-    <tr><td>dvh.prev_hp</td><td>实体</td><td>上一 tick 血量探针 (×2200)</td></tr>
-    <tr><td>dvh.damage_mult</td><td>实体</td><td>伤害倍率（×1000，默认 1000）</td></tr>
-    <tr><td>dvh.saddle_bonus</td><td>实体</td><td>装备加成缓存</td></tr>
-    <tr><td>dvh.temp</td><td>#虚拟</td><td>内部临时计算</td></tr>
-    <tr><td>dbb.temp</td><td>#虚拟</td><td>bossbar 临时标识</td></tr>
-  </table>
-  </div>
-</section>
-
-<!-- 标签 -->
-<section>
-  <h2>标签</h2>
-  <div class="table-wrap">
-  <table>
-    <tr><th>标签</th><th>说明</th></tr>
-    <tr><td>virtual_health_entity</td><td>VH 实体标识</td></tr>
-    <tr><td>dvh.invulnerable</td><td>无敌状态</td></tr>
-    <tr><td>dbb.has_bossbar</td><td>已绑定血条</td></tr>
-  </table>
-  </div>
-</section>
-
-<!-- 安装 -->
-<section>
-  <h2>安装</h2>
-  <ol>
-    <li>在 <a href="https://github.com/Doom-Flare/doom.virtual.health/releases">Releases</a> 下载数据包 zip</li>
-    <li>放入存档的 <code>datapacks/</code> 文件夹</li>
-    <li>执行 <code>/reload</code> 加载数据包</li>
-    <li>看到 <code>[DVH] Virtual Health System Loaded.</code> 即成功</li>
-  </ol>
-</section>
-
-<!-- 已知 Edge Cases -->
-<section>
-  <h2>已知 Edge Cases（边界情况）</h2>
-  <p><strong>亟待更多玩家测试</strong>：以下为代码审查中识别出的边界情况，部分已在设计中规避，部分受原版机制限制。</p>
-
-  <h3>数值精度类</h3>
-  <div class="table-wrap">
-  <table>
-    <tr><th>#</th><th>场景</th><th>表现</th><th>规避</th></tr>
-    <tr><td>E1</td><td>auto_init 的 NBT 用 double（40d）</td><td>旧版宏展开 40.0 报错</td><td>已修复为 data get 版（兼容 double/int/string）</td></tr>
-    <tr><td>E2</td><td>get_percentage 血量 &lt; 1 HP</td><td>整数除法可能显示 0%</td><td>低血量用 get_health_mhp 精确读取</td></tr>
-    <tr><td>E3</td><td>scale 参数为 0</td><td>除零报错</td><td>scale:1（mHP）或 scale:1000（HP）</td></tr>
-    <tr><td>E4</td><td>add_health 大量治疗</td><td>钳制到 max_health</td><td>已内置 #max_safe 溢出保护</td></tr>
-    <tr><td>E5</td><td>damage_mult 过大</td><td>数值溢出</td><td>已内置上限 100000</td></tr>
-  </table>
-  </div>
-
-  <h3>机制限制类（原版限制）</h3>
-  <div class="table-wrap">
-  <table>
-    <tr><th>#</th><th>场景</th><th>表现</th></tr>
-    <tr><td>E6</td><td>单 tick 超大数据伤害（/damage 999999）</td><td>Health 探针单次最多检测 512 HP，超出截断</td></tr>
-    <tr><td>E7</td><td>治疗 Health 探针上限 1024</td><td>单次最多补 512 HP</td></tr>
-    <tr><td>E8</td><td>实体在未加载区块</td><td>tick 检测暂停，血量不变</td></tr>
-    <tr><td>E9</td><td>damage_mult 极小时</td><td>向下取整后单次伤害可能为 0</td></tr>
-    <tr><td>E10</td><td>kill 命令直接杀死（绕过 VH）</td><td>on_death 不触发</td></tr>
-    <tr><td>E11</td><td>原版 Regeneration/饱和回复</td><td>Health 上升被识别为 VH 治疗</td></tr>
-    <tr><td>E12</td><td>玩家实体</td><td>支持，但死亡掉落为原版行为</td></tr>
-  </table>
-  </div>
-
-  <h3>使用注意类</h3>
-  <div class="table-wrap">
-  <table>
-    <tr><th>#</th><th>场景</th><th>表现</th></tr>
-    <tr><td>E13</td><td>on_death 命令含复杂引号/宏</td><td>宏展开可能破坏引号嵌套</td></tr>
-    <tr><td>E14</td><td>多实体同一 tick 死亡</td><td>全局 storage 同步执行，无并发问题</td></tr>
-    <tr><td>E15</td><td>remove 后立刻 create</td><td>需等 1 tick（NBT 写入延迟）</td></tr>
-    <tr><td>E16</td><td>bossbar name 传 JSON 数组</td><td>嵌套引号可能失败，建议单 JSON 对象</td></tr>
-  </table>
-  </div>
-</section>
-<!-- 注意事项 -->
-<section>
-  <h2>注意事项</h2>
-  <ul class="notes">
-    <li><code>kill</code> 参数默认 <code>{kill:1b}</code>，移除时会杀死实体；不想杀用 <code>{kill:0b}</code></li>
-    <li><code>on_death</code> 回调不要写 <code>@s[tag=virtual_health_entity]</code>（选择器已失效），直接用 <code>@s</code></li>
-    <li><code>add_health {points:负数}</code> 对无敌实体无效；<code>set_health</code> 不受无敌影响</li>
-    <li>Bossbar <code>api/create</code> 重复调用 return fail</li>
-    <li><code>scale:1</code> = mHP，<code>scale:1000</code> = HP</li>
-    <li>修改 enchantment JSON（vitality.json）需要重启服务器</li>
-    <li>伤害倍率范围 [1, 100000]（×1000 标度）</li>
-  </ul>
-</section>
-
-<footer>
-  <p>MIT License &copy; 2026 Doom-Flare</p>
-</footer>
-
-</div>
-</body>
-</html>
+<header><nav class="wrap"><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>doom.virtual.health</a><div class="row"><a href="#install">下载</a><a href="#manual">手册</a><a href="https://github.com/Doom-Flare/doom.virtual.health/blob/main/README.en.md">English</a><a href="https://github.com/Doom-Flare/doom.virtual.health">GitHub ↗</a></div></nav></header>
+<main class="wrap">
+<div class="hero">
+<div><div class="eyebrow">MINECRAFT JAVA &nbsp; / &nbsp; v3.2.2</div>
+<h1>给首领一条<br><span>能精确计数的血条</span></h1>
+<p class="lead">按 0.001 HP 管理生物血量，显示伤害数字，在血量归零时切换战斗阶段。服务端安装一份数据包，玩家无需额外下载。</p>
+<div class="actions"><a class="primary" href="#install">下载数据包 ↓</a><a href="#try">试一条命令</a></div></div>
+<div class="panel" aria-label="虚拟血条试算"><div class="row"><b>虚拟血条试算</b><small>DVH / HP</small></div>
+<div class="tabs" role="group" aria-label="示例"><button type="button" data-case="0" aria-pressed="true">首领受击</button><button type="button" data-case="1" aria-pressed="false">整数上限</button><button type="button" data-case="2" aria-pressed="false">93 mHP</button></div>
+<div class="row" aria-live="polite"><output id="value">4,900 HP</output><span id="pct">98%</span></div>
+<div class="meter" id="meter" aria-hidden="true"></div>
+<div class="row"><small id="raw">4,900,000 mHP</small><small id="cap">MAX 5,000 HP</small></div>
+<input id="health" type="range" min="0" max="5000000" value="4900000" step="1" aria-label="当前虚拟血量，单位 mHP">
+<p id="tip">拖动滑块试算剩余血量。每一格代表完整的 10%。</p>
+</div></div>
+<aside class="notice"><strong>2,560 HP 是普通伤害的致死线。</strong> 在 512 HP 物理血量和抗性提升 IV 下，单击 2,559 HP 能正常结算，2,560 HP 会直接致死。绕过抗性或同刻多击时，实体可能更早死亡。</aside>
+<section id="install"><h2>按服务端版本下载</h2><p>停服备份后，移走旧版，把一份 ZIP 直接放进世界的 <code>datapacks</code> 目录。启动后执行 <code>/datapack list enabled</code>。</p>
+<div class="packs">
+<a class="pack" href="https://github.com/Doom-Flare/doom.virtual.health/releases/download/v3.2.2/doom.virtual.health-v3.2.2-mc26.3.zip"><span><b>26.3</b><small>doom.virtual.health-v3.2.2-mc26.3.zip</small></span><strong>↓</strong></a>
+<a class="pack" href="https://github.com/Doom-Flare/doom.virtual.health/releases/download/v3.2.2/doom.virtual.health-v3.2.2.zip"><span><b>1.21.6</b><small>doom.virtual.health-v3.2.2.zip</small></span><strong>↓</strong></a>
+</div><div class="row muted"><a href="https://github.com/Doom-Flare/doom.virtual.health/releases/download/v3.2.2/SHA256SUMS.txt">SHA-256 校验清单</a><a href="https://github.com/Doom-Flare/doom.virtual.health/releases">查看历史版本 ↗</a></div></section>
+<section id="try"><h2>生成一只 5,000 HP 的猪</h2><p>在测试世界的聊天栏中运行下面的命令。等一个游戏刻，再用第二条命令读回虚拟血量。</p>
+<div class="commands"><div class="row"><b>01　生成并自动注册</b><button data-copy="spawn">复制命令</button></div><code id="spawn">/summon minecraft:pig ~ ~ ~ {Tags:["dvh_demo"],NoAI:1b,PersistenceRequired:1b,data:{dvh:{max_health:5000d,health:5000d}}}</code></div>
+<div class="commands"><div class="row"><b>02　读取整数血量</b><button data-copy="read">复制命令</button></div><code id="read">/execute as @e[type=pig,tag=dvh_demo,sort=nearest,limit=1] run function doom.virtual.health:api/get_health_mhp</code></div>
+<p class="muted">预期返回 5,000,000 mHP。<a href="https://github.com/Doom-Flare/doom.virtual.health#试一次受伤和回血">继续测试受伤、回血和解除托管 →</a></p></section>
+<section id="manual"><h2>服主和地图作者手册</h2><div class="grid">
+<a href="https://github.com/Doom-Flare/doom.virtual.health/blob/main/docs/01-安装.md">安装与升级 ↗<small>备份世界，替换旧版，排查加载错误。</small></a>
+<a href="https://github.com/Doom-Flare/doom.virtual.health/blob/main/docs/02-用法与API.md">血量与 API ↗<small>读写 mHP，区分累计值与有效值。</small></a>
+<a href="https://github.com/Doom-Flare/doom.virtual.health/blob/main/docs/03-配置.md">显示与回调 ↗<small>配置血条、飘字、濒死和复活。</small></a>
+<a href="https://github.com/Doom-Flare/doom.virtual.health/blob/main/docs/04-兼容与版本.md">实测结果 ↗<small>数值边界和两版实际计时对照。</small></a>
+<a href="https://github.com/Doom-Flare/doom.virtual.health/blob/main/CHANGELOG.md">更新记录 ↗<small>查看升级后会改变的行为。</small></a>
+<a href="https://github.com/Doom-Flare/doom.virtual.health/issues/new/choose">报告问题 ↗<small>附上安装包文件名和复现命令。</small></a>
+</div></section></main>
+<footer class="wrap"><span>doom.virtual.health · Doom-Flare</span><a href="https://github.com/Doom-Flare/doom.virtual.health/blob/main/LICENSE">MIT License</a></footer>
+<script>
+const el=id=>document.getElementById(id)
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:3})
+const modes=[[5000000,4900000,'5,000 HP 扣除 100 HP 后剩 98%。拖动滑块可试算，满 10% 显示一格。'],[2147483647,2147483646,'距上限仅差 1 mHP。百分比向下取整为 99%，显示九个满格。'],[93,43,'首击扣除 50 mHP 后剩 43 mHP。第二击结算 45 mHP，实际再扣 43 mHP。']]
+const slider=el('health')
+function show(){
+ const h=Number(slider.value),m=Number(slider.max),p=Math.floor(100*h/m)
+ el('value').textContent=fmt(h/1000)+' HP'
+ el('raw').textContent=fmt(h)+' mHP'
+ el('cap').textContent='MAX '+fmt(m/1000)+' HP'
+ el('pct').textContent=p+'%'
+ const cells=Array.from({length:10},(_,i)=>{const b=document.createElement('i');if((i+1)*10<=p)b.className='live';return b})
+ el('meter').replaceChildren(...cells)
+}
+function pick(k){
+ const [m,h,tip]=modes[k]
+ slider.max=m;slider.value=h
+ el('tip').textContent=tip
+ document.querySelectorAll('[data-case]').forEach(btn=>btn.setAttribute('aria-pressed',String(Number(btn.dataset.case)===k)))
+ show()
+}
+document.querySelectorAll('[data-case]').forEach(btn=>btn.onclick=()=>pick(Number(btn.dataset.case)))
+slider.oninput=()=>{el('tip').textContent='显示整数百分比。每满 10% 点亮一格。试算只调整这张预览。';show()}
+document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>{
+ const code=el(btn.dataset.copy)
+ try{await navigator.clipboard.writeText(code.textContent);btn.textContent='已复制'}
+ catch{const r=document.createRange();r.selectNodeContents(code);const s=getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='已选中，请复制'}
+ setTimeout(()=>btn.textContent='复制命令',1800)
+})
+pick(0)
+</script>
+</body></html>

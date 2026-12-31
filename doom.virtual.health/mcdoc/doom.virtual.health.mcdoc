@@ -11,11 +11,15 @@ dispatch minecraft:storage["doom.vh:ctx"] to struct{
         health: double,
         /// Callback command on VH death
         on_death?: #[command] string,
+        /// Delay in ticks before final death. Zero means immediate.
+        death_ticks?: int @ 0..72000,
     },
     /// UUID hex string for kill attribution
     uid_hex?: string,
     /// Death callback command (from trigger_death)
     on_death?: #[command] string,
+    /// Delay in ticks before final death. Zero means immediate.
+    death_ticks?: int @ 0..72000,
     /// UUID int components for hex conversion
     uid0?: int,
     uid1?: int,
@@ -78,4 +82,6 @@ dispatch mcdoc:custom_data["dvh"] to struct{
     health: double,
     /// Callback command on VH death (string, without /)
     on_death?: #[command] string,
+    /// Delay in ticks before final death. Zero means immediate.
+    death_ticks?: int @ 0..72000,
 }
